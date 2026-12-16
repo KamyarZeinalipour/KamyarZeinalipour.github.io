@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Villanova2: building open language models for Europe</title>
+<style>
+:root{
+  --ink:#0e1a2b; --ink2:#2b3647; --muted:#5a6475; --paper:#f6f4ef; --card:#ffffff;
+  --line:#dcdfe5; --track:#e6e8ed; --blue:#2350d0; --blue-l:#dbe4fb; --old:#b9c1ce;
+  --amber:#c96f12; --amber-l:#fbe9d3; --green:#127a52;
+  --sans:"Inter","SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0a1220;overflow:hidden;font-family:var(--sans);-webkit-font-smoothing:antialiased}
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center center}
+.slide{position:absolute;inset:0;padding:78px 104px 70px;background:var(--paper);color:var(--ink);
+  opacity:0;visibility:hidden;transition:opacity .45s ease, visibility .45s;overflow:hidden}
+.slide.active{opacity:1;visibility:visible}
+.slide.dark{background:radial-gradient(1200px 700px at 85% 10%,#1d3b8f 0%,transparent 60%),
+  radial-gradient(900px 600px at 0% 100%,#132a5e 0%,transparent 55%),#0b1426;color:#fff}
+aside.notes{display:none}
+
+/* type */
+.kicker{font-size:19px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin:0 0 18px}
+.dark .kicker{color:#9db6ff}
+h1{font-size:76px;line-height:1.04;letter-spacing:-.025em;margin:0;font-weight:800}
+h2{font-size:52px;line-height:1.08;letter-spacing:-.02em;margin:0 0 14px;font-weight:780}
+.lead{font-size:28px;line-height:1.42;color:var(--muted);margin:0;max-width:1180px}
+.dark .lead{color:#c5d2ef}
+p,li{font-size:25px;line-height:1.45}
+b.hl{color:var(--blue)} .amber{color:var(--amber)}
+.small{font-size:19px;color:var(--muted);line-height:1.4}
+.foot{position:absolute;left:104px;right:104px;bottom:34px;font-size:17px;color:var(--muted)}
+
+/* layout helpers */
+.row{display:flex;gap:40px} .col{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:36px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:34px 36px;box-shadow:0 1px 2px rgba(14,26,43,.04),0 8px 30px rgba(14,26,43,.05)}
+.card h3{font-size:30px;margin:0 0 10px;letter-spacing:-.01em}
+.card p{margin:0;font-size:23px;color:var(--ink2)}
+.num{font-size:64px;font-weight:800;letter-spacing:-.03em;color:var(--blue);line-height:1}
+.tag{display:inline-block;font-size:17px;font-weight:700;padding:6px 14px;border-radius:99px;background:var(--blue-l);color:var(--blue);letter-spacing:.02em}
+.tag{white-space:nowrap}
+.pair.wide .prow{grid-template-columns:220px 1fr 340px}
+.tag.amber{background:var(--amber-l);color:var(--amber)}
+
+/* title */
+.title-wrap{position:absolute;left:104px;right:104px;top:200px}
+.title-wrap h1{font-size:92px;max-width:1250px}
+.title-wrap .lead{margin-top:34px;font-size:32px}
+.byline{position:absolute;left:104px;bottom:70px;font-size:22px;color:#c5d2ef}
+.byline b{color:#fff}
+.orb{position:absolute;right:-120px;top:120px;width:620px;height:620px;border-radius:50%;
+  border:1px solid rgba(157,182,255,.25)}
+.orb.o2{right:-20px;top:220px;width:420px;height:420px}
+.orb.o3{right:80px;top:320px;width:220px;height:220px;background:rgba(91,130,240,.18)}
+
+/* chat illustration */
+.chat{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 30px;height:430px;position:relative}
+.chat .who{font-size:18px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:18px}
+.bubble{border-radius:18px;padding:16px 20px;font-size:22px;line-height:1.42;margin-bottom:14px;max-width:92%}
+.bubble.u{background:#eef1f6;margin-left:auto;border-bottom-right-radius:6px}
+.bubble.m{background:var(--blue-l);border-bottom-left-radius:6px}
+.bubble.bad{background:var(--amber-l);border-bottom-left-radius:6px;color:#6b3a07}
+.arrow{display:flex;align-items:center;justify-content:center;flex-direction:column;width:150px;color:var(--blue);font-weight:700;font-size:20px;text-align:center}
+.arrow svg{width:90px;height:40px}
+
+/* steps */
+.step{position:relative}
+.step .n{font-size:90px;font-weight:800;color:var(--blue-l);line-height:.9;margin-bottom:8px}
+.step.focus{border:2px solid var(--blue)}
+
+/* bars */
+.bars{display:flex;flex-direction:column;gap:14px}
+.brow{display:grid;grid-template-columns:330px 1fr 110px;align-items:center;gap:22px}
+.brow .lab{font-size:24px;font-weight:600;text-align:right;color:var(--ink2)}
+.brow .val{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.track{height:34px;background:var(--track);border-radius:8px;overflow:hidden}
+.fill{height:100%;width:0;background:var(--blue);border-radius:8px;transition:width 1.1s cubic-bezier(.2,.7,.2,1)}
+.active .fill{width:var(--w)}
+.fill.old{background:var(--old)} .fill.warn{background:var(--amber)} .fill.mid{background:#7f9be6}
+.brow.me .lab{color:var(--blue);font-weight:800} .brow.me .val{color:var(--blue)}
+.brow.dim .lab,.brow.dim .val{color:var(--muted);font-weight:600}
+
+/* paired bars */
+.pair{display:flex;flex-direction:column;gap:22px}
+.prow{display:grid;grid-template-columns:300px 1fr 230px;align-items:center;gap:22px}
+.prow .lab{font-size:25px;font-weight:650;text-align:right}
+.ptrack{display:flex;flex-direction:column;gap:6px}
+.ptrack .t{height:24px;background:var(--track);border-radius:6px;overflow:hidden}
+.ptrack .fill{border-radius:6px}
+.prow .vals{font-size:24px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.prow .vals b{color:var(--blue);font-size:30px}
+.delta{display:inline-block;margin-left:10px;font-size:19px;font-weight:800;color:var(--green);background:#dff3ea;border-radius:99px;padding:3px 11px;vertical-align:4px}
+.legend{display:flex;gap:28px;font-size:20px;color:var(--muted);margin:6px 0 26px}
+.legend i{display:inline-block;width:18px;height:18px;border-radius:4px;vertical-align:-2px;margin-right:9px}
+
+/* columns chart */
+.cols{display:flex;align-items:flex-end;gap:34px;height:430px;padding-top:30px;border-bottom:2px solid var(--line)}
+.colw{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.colw .v{font-size:30px;font-weight:800;margin-bottom:8px}
+.colbar{width:100%;height:0;background:var(--blue);border-radius:10px 10px 0 0;transition:height 1.1s cubic-bezier(.2,.7,.2,1)}
+.active .colbar{height:var(--h)}
+.colbar.warn{background:var(--amber)} .colbar.old{background:var(--old)}
+.collabs{display:flex;gap:34px;margin-top:14px}
+.collabs div{flex:1;text-align:center;font-size:20px;line-height:1.3;color:var(--ink2);font-weight:600}
+
+/* stats */
+.bigstat{display:flex;align-items:baseline;gap:20px;font-variant-numeric:tabular-nums}
+.bigstat .from{font-size:54px;color:var(--old);font-weight:800}
+.bigstat .to{font-size:96px;color:var(--blue);font-weight:800;letter-spacing:-.03em;line-height:1}
+.bigstat .ar{font-size:44px;color:var(--muted)}
+
+/* timeline */
+.tl{position:relative;display:flex;justify-content:space-between;margin:50px 10px 20px}
+.tl:before{content:"";position:absolute;left:20px;right:20px;top:20px;height:4px;background:linear-gradient(90deg,var(--old),var(--blue));border-radius:2px}
+.tl .d{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:21px;font-weight:700;color:var(--ink2)}
+.tl .d span{width:44px;height:44px;border-radius:50%;background:#fff;border:4px solid var(--blue);display:block}
+.tl .d.end span{background:var(--blue)}
+
+/* list with markers */
+ul.ing{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:20px 34px}
+ul.ing li{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 26px;font-size:22px;line-height:1.38;color:var(--ink2)}
+ul.ing li b{display:block;font-size:24px;color:var(--ink);margin-bottom:4px}
+
+/* screenshots */
+.shot{border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:0 12px 40px rgba(14,26,43,.14);background:#fff}
+.shot img{display:block;width:100%;height:auto}
+.shot.crop img{height:250px;object-fit:cover;object-position:left top}
+.cap{font-size:20px;color:var(--ink2);margin-top:12px;font-weight:600}
+.cap span{color:var(--muted);font-weight:400}
+
+/* flow */
+.flow{display:flex;align-items:stretch;gap:0}
+.flow .card{flex:1}
+.flow .sep{width:60px;display:flex;align-items:center;justify-content:center;color:var(--blue);font-size:44px;font-weight:300}
+.qa{background:var(--card);border-left:6px solid var(--blue);border-radius:14px;padding:22px 28px;font-size:21px;line-height:1.45}
+.qa .it{color:var(--ink)} .qa .en{color:var(--muted);font-style:italic;font-size:19px}
+.qa .lbl{font-weight:800;color:var(--blue);margin-right:8px}
+
+/* model cards */
+.model{background:linear-gradient(160deg,#ffffff 0%,#f1f4fc 100%);border:1px solid var(--line);border-radius:26px;padding:40px 44px}
+.model .name{font-size:36px;font-weight:800;letter-spacing:-.015em}
+.model .repo{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:20px;color:var(--blue);margin-top:6px}
+
+/* lessons */
+.lesson{display:grid;grid-template-columns:100px 1fr;gap:20px;align-items:start;margin-bottom:34px}
+.lesson .n{width:76px;height:76px;border-radius:50%;background:var(--blue);color:#fff;font-size:36px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.lesson h3{font-size:36px;margin:4px 0 6px;letter-spacing:-.01em}
+.lesson p{margin:0;color:var(--muted)}
+
+
+/* pipeline */
+.pipe{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:40px}
+.pstep{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 28px 26px;position:relative;display:flex;flex-direction:column}
+.pstep .sn{font-size:17px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.pstep h3{font-size:30px;margin:8px 0 4px;letter-spacing:-.01em}
+.pstep .an{font-size:21px;color:var(--blue);font-weight:700;margin-bottom:14px}
+.pstep p{font-size:21px;line-height:1.4;margin:0;color:var(--ink2)}
+.pstep .who{margin-top:auto;padding-top:18px;font-size:17px;color:var(--muted)}
+.pstep.me{border:2px solid var(--blue);background:#eef2fd}
+.pstep.me .who{color:var(--blue);font-weight:700}
+.pipe-arrow{position:absolute;right:-19px;top:50%;width:16px;height:16px;border-top:3px solid var(--blue);border-right:3px solid var(--blue);transform:translateY(-50%) rotate(45deg);z-index:2}
+/* token chips */
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{font-size:34px;padding:10px 16px;border-radius:12px;font-weight:650;color:var(--ink)}
+.chip:nth-child(4n+1){background:#dbe4fb}.chip:nth-child(4n+2){background:#fbe9d3}
+.chip:nth-child(4n+3){background:#dff3ea}.chip:nth-child(4n){background:#efe3f7}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:18px 26px}
+.facts .card{padding:22px 26px}
+.facts .num{font-size:46px}
+.facts p{font-size:20px;margin-top:6px;color:var(--ink2)}
+/* stages */
+.stagebar{display:flex;height:58px;border-radius:12px;overflow:hidden;margin:34px 0 14px}
+.stagebar div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:20px}
+/* training example */
+.tex{background:#0f1b2d;color:#e6ecf7;border-radius:18px;padding:26px 30px;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:19px;line-height:1.6}
+.tex .r{display:inline-block;font-size:15px;font-weight:700;letter-spacing:.08em;padding:2px 10px;border-radius:6px;margin-right:10px;font-family:var(--sans)}
+.tex .ru{background:#334155;color:#cbd5e1}.tex .ra{background:#2350d0;color:#fff}
+.tex .th{color:#f2c27b}.tex .dim{color:#8a97ab}
+.tex .graded{border-left:4px solid #5b82f0;padding-left:12px;margin:6px 0}
+/* chrome */
+#progress{position:fixed;left:0;bottom:0;height:5px;background:#5b82f0;width:0;transition:width .35s;z-index:5}
+#count{position:fixed;right:18px;bottom:14px;font:600 14px var(--sans);color:#8792a6;z-index:5}
+#notes{position:fixed;left:0;right:0;bottom:0;max-height:38vh;overflow:auto;background:rgba(10,18,32,.96);color:#e9eef8;
+  padding:20px 32px 28px;font-size:20px;line-height:1.55;display:none;z-index:6;border-top:3px solid #5b82f0}
+#notes.on{display:block}
+#notes .h{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#9db6ff;margin-bottom:8px}
+#help{position:fixed;left:18px;bottom:14px;font:500 13px var(--sans);color:#6c7890;z-index:5;transition:opacity 1s}
+
+@media (prefers-reduced-motion: reduce){.slide,.fill,.colbar{transition:none!important}}
+@media print{
+  @page{size:1600px 900px;margin:0}
+  html,body{overflow:visible;background:#fff;height:auto}
+  #stage{position:static;transform:none!important;width:1600px;height:auto}
+  .slide{position:relative;opacity:1;visibility:visible;width:1600px;height:900px;page-break-after:always;break-after:page}
+  .fill{width:var(--w)!important} .colbar{height:var(--h)!important}
+  #progress,#count,#notes,#help{display:none!important}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- 1 -->
+<section class="slide dark">
+  <div class="orb"></div><div class="orb o2"></div><div class="orb o3"></div>
+  <div class="title-wrap">
+    <p class="kicker">Seminar · University of Siena</p>
+    <h1>Villanova2: building open language models for Europe</h1>
+    <p class="lead">How we built, trained and tested a family of models<br>for Italian, English, German, Spanish and French</p>
+  </div>
+  <div class="byline"><b>Kamyar Zeinalipour</b> · University of Siena · December 2026</div>
+  <aside class="notes">(30 s) Hello everyone, and thank you for coming. Today I will tell you how we built Villanova2, a family of open language models for five European languages, from the very first step to the finished assistants. No technical background is needed.</aside>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <p class="kicker">Why Villanova2?</p>
+  <h2>Why build our own language models?</h2>
+  <div class="grid3" style="margin-top:46px">
+    <div class="card"><span class="tag amber">The problem</span><h3 style="margin-top:16px">Built for English</h3><p>Most models are trained mainly on English. Italian, German, Spanish and French get less attention, and their text is cut into more pieces, so it is slower and costs more.</p></div>
+    <div class="card"><span class="tag amber">The problem</span><h3 style="margin-top:16px">Open, but not really</h3><p>Many "open" models share only their weights. What they were trained on is unknown, or was written by closed commercial models.</p></div>
+    <div class="card"><span class="tag amber">The problem</span><h3 style="margin-top:16px">Too big to run</h3><p>The strongest models need large data centers. Most companies and public offices cannot run them on their own hardware.</p></div>
+  </div>
+  <div class="card" style="margin-top:32px;padding:26px 40px;border:2px solid var(--blue);display:flex;align-items:center;gap:26px">
+    <span class="tag">Our goal</span><p style="margin:0;font-size:25px">Fully open models, <b>built for five European languages</b>, small and efficient enough to run on <b>consumer-grade hardware</b>.</p>
+  </div>
+  <aside class="notes">(1 min) Why build our own models at all? Three problems. Most language models are built mainly for English, so our languages get less attention and cost more to process. Many models called open share only their weights: we do not know what they learned from, and often it was text written by closed commercial models. And the strongest models are too big for most companies and public offices to run themselves. Villanova2 answers all three: fully open, built for five European languages, and small enough to run on ordinary hardware.</aside>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <p class="kicker">The Villanova2 family</p>
+  <h2>Four open models for five languages</h2>
+  <div class="grid2" style="margin-top:34px;gap:26px 30px">
+    <div class="model" style="padding:30px 36px"><span class="tag">Text</span><div class="name" style="margin-top:14px;font-size:32px">Villanova2-2B</div><p style="margin:8px 0 0;color:var(--ink2);font-size:22px">Small and fast: 2.4 billion parameters.</p></div>
+    <div class="model" style="padding:30px 36px"><span class="tag">Text</span><div class="name" style="margin-top:14px;font-size:32px">Villanova2-15B-A3B</div><p style="margin:8px 0 0;color:var(--ink2);font-size:22px">Large but efficient: 15.5 billion, 3.9 billion at work per word.</p></div>
+    <div class="model" style="padding:30px 36px"><span class="tag amber">Text + images</span><div class="name" style="margin-top:14px;font-size:32px">Villanova2-2B-VL</div><p style="margin:8px 0 0;color:var(--ink2);font-size:22px">Reads pages, tables and charts.</p></div>
+    <div class="model" style="padding:30px 36px"><span class="tag amber">Text + images</span><div class="name" style="margin-top:14px;font-size:32px">Villanova2-15B-A3B-VL</div><p style="margin:8px 0 0;color:var(--ink2);font-size:22px">Reads pages, tables and charts.</p></div>
+  </div>
+  <div class="card" style="margin-top:28px;display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding:24px 36px;text-align:center">
+    <div><div class="num" style="font-size:44px">4.7 T</div><p class="small">tokens read, from scratch</p></div>
+    <div><div class="num" style="font-size:44px">5</div><p class="small">languages: IT · EN · DE · ES · FR</p></div>
+    <div><div class="num" style="font-size:44px">Open</div><p class="small">weights and documented data</p></div>
+    <div><div class="num" style="font-size:44px">Apache 2.0</div><p class="small">free use, also commercial</p></div>
+  </div>
+  <aside class="notes">(1 min) Villanova2 is a family of four models. Two read and write text: a small one with 2.4 billion parameters, and a large one with 15.5 billion. Two more add vision: they read pages, tables and charts. The language models were trained from scratch, they focus on five European languages, and they are open: the weights are free to use, also commercially, and every training source is documented.</aside>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <p class="kicker">Inside the models</p>
+  <h2>Two designs: one block, or a team of specialists</h2>
+  <div class="grid2" style="margin-top:40px">
+    <div class="model">
+      <span class="tag">Dense</span>
+      <div class="name" style="margin-top:18px">Villanova2-2B</div>
+      <p style="color:var(--ink2);margin:14px 0 0">Every part of the model works on every word. Simple, and small enough for a single consumer graphics card.</p>
+    </div>
+    <div class="model">
+      <span class="tag">Mixture of experts</span>
+      <div class="name" style="margin-top:18px">Villanova2-15B-A3B</div>
+      <p style="color:var(--ink2);margin:14px 0 0">A <b>team of 64 specialists</b>. For each word a router calls 8 of them, plus one that always works. It knows as much as a big model but costs about as much as a 4B one.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:30px;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;padding:26px 40px">
+    <p style="font-size:23px"><b>Compact memory:</b> in the large model, 3 of every 4 layers keep a small running summary instead of looking back at every word.</p>
+    <p style="font-size:23px"><b>Long texts:</b> both models read up to <b>131,072 tokens</b> at once, about a whole novel.</p>
+  </div>
+  <aside class="notes">(1 min) The two text models use different designs. The small one is dense: every part works on every word. The large one is a team of 64 specialists: for each word a router picks 8 of them, so it has the knowledge of a big model at the running cost of a small one. Three of every four layers keep a compact running summary of the text instead of re-reading every previous word, which makes long documents much cheaper. Both can read about a novel's worth of text in one go.</aside>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <p class="kicker">The big picture</p>
+  <h2>How Villanova2 was built</h2>
+  <div class="pipe">
+    <div class="pstep"><div class="sn">Step 1</div><h3>Tokenizer</h3><div class="an">Learn the alphabet</div><p>Decide how text is cut into pieces, designed for our five languages.</p><i class="pipe-arrow"></i></div>
+    <div class="pstep"><div class="sn">Step 2</div><h3>Pre-training</h3><div class="an">Read the library</div><p>4.7 trillion tokens in three stages: broad, best material, long texts.</p><i class="pipe-arrow"></i></div>
+    <div class="pstep"><div class="sn">Step 3</div><h3>Post-training</h3><div class="an">Become an assistant</div><p>Learn from examples (SFT), from comparisons (DPO) and from practice (GRPO).</p><i class="pipe-arrow"></i></div>
+    <div class="pstep"><div class="sn">Step 4</div><h3>Vision</h3><div class="an">Learn to see</div><p>Attach an image reader so the model can read documents.</p></div>
+  </div>
+  <div class="card" style="margin-top:30px;padding:24px 36px;display:flex;align-items:center;gap:24px;border:2px solid var(--blue)">
+    <span class="tag">After every step</span><p style="margin:0;font-size:24px"><b>The exam:</b> the same tests for our models and for the competitors, so every choice is backed by numbers.</p>
+  </div>
+  <aside class="notes">(45 s) Here is the whole journey, which is also the plan of this talk. First a tokenizer, which decides how text is cut into pieces. Then pre-training, where the model reads trillions of words. Then post-training, in three parts, where it becomes an assistant. And finally vision, where it learns to read documents. After every step, the same exam.</aside>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <p class="kicker">Step 1 · the tokenizer</p>
+  <h2>How a model reads: in pieces, not letters</h2>
+  <p class="lead">A model never sees letters or whole words. It sees <b>tokens</b>: frequent words stay whole, rare words are cut into pieces, numbers are cut into groups of at most three digits.</p>
+  <div class="card" style="margin-top:28px;padding:26px 32px">
+    <div class="chips"><span class="chip">Il</span><span class="chip">Comune</span><span class="chip">di</span><span class="chip">Siena</span><span class="chip">ha</span><span class="chip">rilasc</span><span class="chip">iato</span><span class="chip">123</span><span class="chip">456</span><span class="chip">7</span><span class="chip">perm</span><span class="chip">essi</span><span class="chip">.</span></div>
+    <p class="small" style="margin:14px 0 0">Illustrative split. The grouping of digits in threes is the real rule.</p>
+  </div>
+  <div class="facts" style="margin-top:24px">
+    <div class="card"><div class="num">Fewest pieces</div><p>per word in Italian, Spanish and French among all the tokenizers we compared; second in German</p></div>
+    <div class="card"><div class="num">+7% · +25%</div><p>more efficient than GPT-OSS and Mistral-Nemo on our four non-English languages, and on par in English</p></div>
+  </div>
+  <p class="foot">131,072 tokens, built from scratch on about 127 GB of text in 49 languages, including 14 programming languages.</p>
+  <aside class="notes">(1 min) Step one is the tokenizer: how the model reads. It does not see letters but pieces of words. Most tokenizers are built mainly for English, so Italian or German text gets cut into more pieces, which makes it slower and more expensive. We built our own for our five languages and code. It uses the fewest pieces per word in Italian, Spanish and French of all the tokenizers we compared, and it stays as good as the best ones in English. Numbers are cut into groups of three digits, so a big number never becomes one opaque symbol.</aside>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <p class="kicker">Step 2 · pre-training</p>
+  <h2>Reading the library: 4.7 trillion tokens</h2>
+  <p class="lead">One continuous run: first broad reading, then only the best material, then longer and longer texts.</p>
+  <div class="stagebar">
+    <div style="flex:60;background:#7f9be6">Broad reading · 4.0 T</div>
+    <div style="flex:22;background:var(--blue)">Best material · 0.6 T</div>
+    <div style="flex:9;background:#16337f">32k</div>
+    <div style="flex:9;background:#0b1f52">128k</div>
+  </div>
+  <p class="small" style="margin:0 0 28px">Long-context stages (0.05 T each) drawn larger so they are visible.</p>
+  <div class="grid3">
+    <div class="card"><h3>Broad reading</h3><p>Educational web pages, PDF documents, Wikipedia, science, math and code, with a stable share of Italian, German, Spanish and French.</p></div>
+    <div class="card"><h3>Best material</h3><p>Ordinary web pages are mostly replaced by educational texts, encyclopedias, math, code and instructions.</p></div>
+    <div class="card"><h3>Long texts</h3><p>Books from before 1929 and long scientific papers, mixed with short texts so nothing is forgotten.</p></div>
+  </div>
+  <p class="foot">Small model: 48 B200 GPUs, ~20,300 GPU-hours (about 18 days). Large model: 64 B200 GPUs, ~88,000 GPU-hours.</p>
+  <aside class="notes">(1 min 15) Step two, pre-training. Both models read 4.7 trillion tokens; for a person that would be tens of thousands of years of reading. It is one continuous run in three stages. First broad reading: educational web pages, documents, Wikipedia, science, math and code, always with a stable share of our four non-English languages. Then the best material only: this short stage gives the biggest jump in quality per token. And finally long texts, like old books and long scientific papers, so the model learns to follow very long documents. The small model needed 48 GPUs for about 18 days, the large one about 88,000 GPU-hours.</aside>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <p class="kicker">Step 2 · result</p>
+  <h2>A strong base: level with European models up to 70B</h2>
+  <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:56px;margin-top:30px;align-items:start">
+    <div>
+      <p style="font-size:22px;font-weight:800;margin:0 0 14px">European base models · 39 tests in 5 languages</p>
+      <div class="bars" data-max="80" style="gap:9px">
+        <div class="brow" style="grid-template-columns:270px 1fr 70px"><div class="lab" style="font-size:20px">Mistral-Small-3.1-24B</div><div class="track" style="height:26px"><div class="fill old" data-v="77.66"></div></div><div class="val" style="font-size:21px">77.7</div></div>
+        <div class="brow" style="grid-template-columns:270px 1fr 70px"><div class="lab" style="font-size:20px">Ministral-3-8B</div><div class="track" style="height:26px"><div class="fill old" data-v="74.30"></div></div><div class="val" style="font-size:21px">74.3</div></div>
+        <div class="brow me" style="grid-template-columns:270px 1fr 70px"><div class="lab" style="font-size:20px">Villanova2-15B-A3B</div><div class="track" style="height:26px"><div class="fill" data-v="73.21"></div></div><div class="val" style="font-size:21px">73.2</div></div>
+        <div class="brow" style="grid-template-columns:270px 1fr 70px"><div class="lab" style="font-size:20px">Apertus-70B</div><div class="track" style="height:26px"><div class="fill old" data-v="73.08"></div></div><div class="val" style="font-size:21px">73.1</div></div>
+        <div class="brow" style="grid-template-columns:270px 1fr 70px"><div class="lab" style="font-size:20px">ALIA-40B</div><div class="track" style="height:26px"><div class="fill old" data-v="71.32"></div></div><div class="val" style="font-size:21px">71.3</div></div>
+        <div class="brow" style="grid-template-columns:270px 1fr 70px"><div class="lab" style="font-size:20px">EuroLLM-22B</div><div class="track" style="height:26px"><div class="fill old" data-v="70.63"></div></div><div class="val" style="font-size:21px">70.6</div></div>
+        <div class="brow" style="grid-template-columns:270px 1fr 70px"><div class="lab" style="font-size:20px">Apertus-8B</div><div class="track" style="height:26px"><div class="fill old" data-v="68.84"></div></div><div class="val" style="font-size:21px">68.8</div></div>
+        <div class="brow" style="grid-template-columns:270px 1fr 70px"><div class="lab" style="font-size:20px">EuroLLM-9B</div><div class="track" style="height:26px"><div class="fill old" data-v="66.38"></div></div><div class="val" style="font-size:21px">66.4</div></div>
+        <div class="brow" style="grid-template-columns:270px 1fr 70px"><div class="lab" style="font-size:20px">salamandra-7b</div><div class="track" style="height:26px"><div class="fill old" data-v="58.18"></div></div><div class="val" style="font-size:21px">58.2</div></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:22px">
+      <div class="card"><div class="num" style="font-size:52px">3.9 B</div><p style="margin-top:8px">active parameters per word, against 40 to 70 billion for the models it matches</p></div>
+      <div class="card"><div class="num" style="font-size:52px">74.1</div><p style="margin-top:8px">in Italian, only 1.2 points below its English score</p></div>
+      <div class="card" style="padding:22px 30px"><p>The small base model leads the European models under 3B.</p></div>
+    </div>
+  </div>
+  <aside class="notes">(1 min 15) Before any post-training, how good is the base? We test it on 39 tests in five languages. The large base model is level with Apertus-70B and ahead of ALIA-40B and EuroLLM-22B, while using only 3.9 billion parameters per word. Its Italian is almost as good as its English, only 1.2 points apart, which shows the effect of the tokenizer and the data. The small base model leads all European models under 3 billion parameters.</aside>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <p class="kicker">Step 3 · why post-training</p>
+  <h2>A model that has read a library is not yet an assistant</h2>
+  <div class="row" style="margin-top:40px;align-items:center">
+    <div class="col">
+      <div class="chat">
+        <div class="who">Base model</div>
+        <div class="bubble u">Write an email to my landlord about the broken heating.</div>
+        <div class="bubble bad">Write an email to my landlord about the noisy neighbors. Write an email to my landlord about the rent increase. Write an email to…</div>
+        <p class="small" style="position:absolute;bottom:22px;left:30px;right:30px;margin:0">It has read a huge amount of text, so it just continues it.</p>
+      </div>
+    </div>
+    <div class="arrow"><svg viewBox="0 0 90 40"><path d="M2 20h78M64 6l16 14-16 14" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>post-training</div>
+    <div class="col">
+      <div class="chat">
+        <div class="who">Assistant</div>
+        <div class="bubble u">Write an email to my landlord about the broken heating.</div>
+        <div class="bubble m">Dear Mr. Rossi, the heating in my flat has not worked since Monday. Could you send a technician this week? Best regards, Anna</div>
+        <p class="small" style="position:absolute;bottom:22px;left:30px;right:30px;margin:0">It understands the request and does the task.</p>
+      </div>
+    </div>
+  </div>
+  <p class="foot">Illustrative example.</p>
+  <aside class="notes">(45 s) After pre-training we have a base model: it has read a library, but if you give it a request it often just continues the text, like on the left. Post-training turns it into an assistant that understands the request and does it, like on the right.</aside>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <p class="kicker">Step 3 · post-training</p>
+  <h2>From reader to assistant, in three lessons</h2>
+  <div class="grid3" style="margin-top:44px">
+    <div class="card step"><div class="n">SFT</div><h3>Learn from examples</h3><p>3.68 million example conversations (10.9 billion tokens) teach the chat format, tool use, the five languages and step-by-step thinking.</p></div>
+    <div class="card step"><div class="n">DPO</div><h3>Learn from comparisons</h3><p>Pairs of a better and a worse answer: the model learns to prefer the better one.</p></div>
+    <div class="card step"><div class="n">GRPO</div><h3>Learn from practice</h3><p>Problems with a checkable answer: the model tries several times and is rewarded when it is right.</p></div>
+  </div>
+  <div class="card" style="margin-top:30px;padding:24px 36px;display:flex;align-items:center;gap:24px">
+    <span class="tag">Open by design</span><p style="margin:0;font-size:23px">Only openly licensed data. We checked which model wrote each dataset and dropped anything written by closed commercial models.</p>
+  </div>
+  <aside class="notes">(1 min) Step three turns the reader into an assistant, with three kinds of lesson. First learning from examples, like an apprentice: 3.7 million example conversations. Then learning from comparisons: which of two answers is better. Then learning from practice: solving problems with a known answer. One rule across all of them: only openly licensed data, and nothing written by closed commercial models, which many open models quietly rely on.</aside>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <p class="kicker">Step 3 · learning from examples (SFT)</p>
+  <h2>What one training example looks like</h2>
+  <div style="display:grid;grid-template-columns:1.05fr 1fr;gap:46px;margin-top:30px;align-items:start">
+    <div>
+      <div class="tex">
+        <div class="dim" style="margin-bottom:6px">You are Villanova, a helpful AI assistant built by Villanova.AI.</div>
+        <div><span class="r ru">USER</span>Quanto dura il viaggio da 14:35 a 17:10?</div>
+        <div class="graded"><span class="r ra">ASSISTANT</span><span class="th">&lt;think&gt;</span> <span class="dim">14:35 → 17:35 è 3 ore, meno 25 minuti…</span> <span class="th">&lt;/think&gt;</span><br>Il viaggio dura 2 ore e 35 minuti.</div>
+        <div><span class="r ru">USER</span>E se parto alle 15:00?</div>
+        <div class="graded"><span class="r ra">ASSISTANT</span>Arrivi alle 17:35.</div>
+      </div>
+      <p class="small" style="margin-top:14px">Simplified. Blue bar: the parts the model is trained on.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card" style="padding:20px 28px"><h3 style="font-size:25px">Two modes, one model</h3><p style="font-size:21px">Thinking on or off is a switch in the prompt, never the model's own choice.</p></div>
+      <div class="card" style="padding:20px 28px"><h3 style="font-size:25px">Trained on the answers only</h3><p style="font-size:21px">The model learns from the assistant's words in every turn, not from the user's.</p></div>
+      <div class="card" style="padding:20px 28px"><h3 style="font-size:25px">Knows who it is</h3><p style="font-size:21px">About 4,000 conversations in five languages teach its name, its makers and what it must not claim.</p></div>
+      <div class="card" style="padding:20px 28px"><h3 style="font-size:25px">Fast to train</h3><p style="font-size:21px">Two passes over the data: 5.4 hours on 32 GPUs for the small model, 17.8 for the large.</p></div>
+    </div>
+  </div>
+  <aside class="notes">(1 min 15) This is what the model studies in the first lesson. Each example is a conversation with markers that say who is speaking and where the thinking starts and ends. The model is trained only on the assistant's words. The same model can think step by step or answer directly; the switch is in the prompt, the model never decides alone. We also wrote about 4,000 conversations so that it knows its own name and makers, and does not pretend to be another assistant.</aside>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <p class="kicker">Thinking mode</p>
+  <h2>Answer directly, or think first</h2>
+  <div class="grid2" style="margin-top:30px">
+    <div class="chat" style="height:330px">
+      <div class="who">Direct · fast</div>
+      <div class="bubble u">My train leaves at 14:35 and arrives at 17:10. How long is the trip?</div>
+      <div class="bubble m">2 hours and 35 minutes.</div>
+    </div>
+    <div class="chat" style="height:330px">
+      <div class="who">Thinking · careful</div>
+      <div class="bubble u">My train leaves at 14:35 and arrives at 17:10. How long is the trip?</div>
+      <div class="bubble" style="background:#f3f0e6;color:#5c5340;font-style:italic;font-size:20px">Thinking: 14:35 to 17:35 is 3 hours. 17:10 is 25 minutes earlier, so 2 h 35 min.</div>
+      <div class="bubble m">2 hours and 35 minutes.</div>
+    </div>
+  </div>
+  <div class="grid3" style="margin-top:26px;gap:22px">
+    <div class="card" style="padding:20px 26px"><p class="small">School math (GSM8K)</p><div class="bigstat"><span class="from" style="font-size:40px">69.6</span><span class="ar" style="font-size:32px">→</span><span class="to" style="font-size:60px">85.1</span></div></div>
+    <div class="card" style="padding:20px 26px"><p class="small">Math in French (MGSM)</p><div class="bigstat"><span class="from" style="font-size:40px">51.2</span><span class="ar" style="font-size:32px">→</span><span class="to" style="font-size:60px">86.4</span></div></div>
+    <div class="card" style="padding:20px 26px"><p class="small" style="margin-bottom:6px">But</p><p style="font-size:21px">short, fixed-form answers get worse, so thinking is off by default.</p></div>
+  </div>
+  <p class="foot">Large model after SFT, thinking off → on.</p>
+  <aside class="notes">(1 min) The two modes in practice. For simple questions the model answers right away. For harder ones it can think first. Thinking pays off when the answer is the end of a calculation: school math goes from 70 to 85, and math in French from 51 to 86, so the gap between languages almost disappears. But on tasks that want a short answer in a fixed form, thinking makes things worse, so we keep it off by default and let the user turn it on.</aside>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <p class="kicker">Step 3 · comparisons and practice</p>
+  <h2>Learning which answer is better, and from practice</h2>
+  <div class="grid2" style="margin-top:34px;align-items:start">
+    <div class="card">
+      <span class="tag">DPO · comparisons</span>
+      <h3 style="margin-top:16px">Stronger model's answer vs. weaker model's answer</h3>
+      <p>For each question, open models of different strength answer. The answer of the stronger model is marked "better", the weaker one "worse".</p>
+      <p style="margin-top:14px"><b>Why not ask an AI judge?</b> Judges are swayed by length and style. Our own study showed that a fixed pair of models also biases the labels, so pairs are drawn from three strength tiers.</p>
+    </div>
+    <div class="card">
+      <span class="tag">GRPO · practice</span>
+      <h3 style="margin-top:16px">Train on problems that are "just hard enough"</h3>
+      <p>A problem the model always solves teaches nothing. So we first measure how often it solves each one, and keep the ones it sometimes gets wrong.</p>
+      <div class="bars" data-max="100" style="gap:10px;margin-top:20px">
+        <div class="brow" style="grid-template-columns:210px 1fr 70px"><div class="lab" style="font-size:19px">All 7,473 problems</div><div class="track" style="height:26px"><div class="fill old" data-v="65.2"></div></div><div class="val" style="font-size:21px">65%</div></div>
+        <div class="brow me" style="grid-template-columns:210px 1fr 70px"><div class="lab" style="font-size:19px">3,737 kept</div><div class="track" style="height:26px"><div class="fill" data-v="43.1"></div></div><div class="val" style="font-size:21px">43%</div></div>
+      </div>
+      <p class="small" style="margin-top:10px">Share solved on school math (GSM8K). Solved problems are retired during training.</p>
+    </div>
+  </div>
+  <aside class="notes">(1 min 30) The other two lessons. For comparisons we need pairs of a better and a worse answer. Instead of asking an AI judge, which is easily fooled by long or nicely formatted answers, we let models of different strength answer, and the stronger one's answer counts as better. Our own research showed that always using the same two models biases the labels, so we draw from three strength tiers. For practice, the key idea is difficulty: a problem the model always solves teaches nothing. On school math the model already solved 65% of the problems, so we kept the half it still gets wrong more often, and we retire each problem once it is always solved.</aside>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <p class="kicker">Step 3 · result</p>
+  <h2>Each lesson adds something</h2>
+  <div class="legend"><span><i style="background:var(--old)"></i>After SFT</span><span><i style="background:#7f9be6"></i>After DPO</span><span><i style="background:var(--blue)"></i>After GRPO (released)</span></div>
+  <div class="pair wide" data-max="100" style="gap:20px">
+    <div class="prow"><div class="lab">2B · overall</div><div class="ptrack"><div class="t"><div class="fill old" data-v="58.71"></div></div><div class="t"><div class="fill mid" data-v="59.64"></div></div><div class="t"><div class="fill" data-v="62.75"></div></div></div><div class="vals">58.7 → 59.6 → <b>62.8</b></div></div>
+    <div class="prow"><div class="lab">2B · math</div><div class="ptrack"><div class="t"><div class="fill old" data-v="48.1"></div></div><div class="t"><div class="fill mid" data-v="52.1"></div></div><div class="t"><div class="fill" data-v="69.7"></div></div></div><div class="vals">48.1 → 52.1 → <b>69.7</b></div></div>
+    <div class="prow"><div class="lab">15B · overall</div><div class="ptrack"><div class="t"><div class="fill old" data-v="72.32"></div></div><div class="t"><div class="fill mid" data-v="72.76"></div></div><div class="t"><div class="fill" data-v="73.82"></div></div></div><div class="vals">72.3 → 72.8 → <b>73.8</b></div></div>
+    <div class="prow"><div class="lab">15B · math</div><div class="ptrack"><div class="t"><div class="fill old" data-v="71.1"></div></div><div class="t"><div class="fill mid" data-v="77.8"></div></div><div class="t"><div class="fill" data-v="86.4"></div></div></div><div class="vals">71.1 → 77.8 → <b>86.4</b></div></div>
+  </div>
+  <p class="foot">Average of 85 tests in 5 languages, thinking off. Practice (GRPO) gives the biggest jump in math: +21.6 and +15.3 points over SFT.</p>
+  <aside class="notes">(1 min) Here is what each lesson adds, on our 85-test exam. The overall score goes up at every step, by 4 points for the small model and 1.5 for the large one. The clearest effect is in math: practice with an answer key adds more than 20 points for the small model and 15 for the large one. Instruction following and code improve too, and so does the score outside English.</aside>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <p class="kicker">How do we compare?</p>
+  <h2>The final models against open models of similar size</h2>
+  <div class="grid2" style="margin-top:24px;gap:60px">
+    <div>
+      <p style="font-size:23px;font-weight:800;margin:0 0 14px">Up to 5B parameters</p>
+      <div class="bars" data-max="80" style="gap:8px">
+        <div class="brow" style="grid-template-columns:240px 1fr 66px"><div class="lab" style="font-size:19px">Qwen3.5-4B</div><div class="track" style="height:24px"><div class="fill old" data-v="73.27"></div></div><div class="val" style="font-size:20px">73.3</div></div>
+        <div class="brow" style="grid-template-columns:240px 1fr 66px"><div class="lab" style="font-size:19px">gemma-4-E2B</div><div class="track" style="height:24px"><div class="fill old" data-v="68.50"></div></div><div class="val" style="font-size:20px">68.5</div></div>
+        <div class="brow" style="grid-template-columns:240px 1fr 66px"><div class="lab" style="font-size:19px">Qwen2.5-3B</div><div class="track" style="height:24px"><div class="fill old" data-v="64.33"></div></div><div class="val" style="font-size:20px">64.3</div></div>
+        <div class="brow" style="grid-template-columns:240px 1fr 66px"><div class="lab" style="font-size:19px">Llama-3.2-3B</div><div class="track" style="height:24px"><div class="fill old" data-v="62.78"></div></div><div class="val" style="font-size:20px">62.8</div></div>
+        <div class="brow me" style="grid-template-columns:240px 1fr 66px"><div class="lab" style="font-size:19px">Villanova2-2B</div><div class="track" style="height:24px"><div class="fill" data-v="62.75"></div></div><div class="val" style="font-size:20px">62.8</div></div>
+        <div class="brow" style="grid-template-columns:240px 1fr 66px"><div class="lab" style="font-size:19px">Qwen3.5-2B</div><div class="track" style="height:24px"><div class="fill old" data-v="58.46"></div></div><div class="val" style="font-size:20px">58.5</div></div>
+        <div class="brow" style="grid-template-columns:240px 1fr 66px"><div class="lab" style="font-size:19px">Velvet2-3B (EU)</div><div class="track" style="height:24px"><div class="fill mid" data-v="44.83"></div></div><div class="val" style="font-size:20px">44.8</div></div>
+        <div class="brow" style="grid-template-columns:240px 1fr 66px"><div class="lab" style="font-size:19px">Apertus-1.5B</div><div class="track" style="height:24px"><div class="fill old" data-v="35.42"></div></div><div class="val" style="font-size:20px">35.4</div></div>
+        <div class="brow" style="grid-template-columns:240px 1fr 66px"><div class="lab" style="font-size:19px">EuroMoE-2.6B (EU)</div><div class="track" style="height:24px"><div class="fill mid" data-v="33.20"></div></div><div class="val" style="font-size:20px">33.2</div></div>
+        <div class="brow" style="grid-template-columns:240px 1fr 66px"><div class="lab" style="font-size:19px">EuroLLM-1.7B (EU)</div><div class="track" style="height:24px"><div class="fill mid" data-v="25.94"></div></div><div class="val" style="font-size:20px">25.9</div></div>
+      </div>
+      <p class="small" style="margin-top:14px">Light blue: other European models. Villanova2-2B is far ahead of all of them.</p>
+    </div>
+    <div>
+      <p style="font-size:23px;font-weight:800;margin:0 0 14px">7B to 78B parameters</p>
+      <div class="bars" data-max="80" style="gap:8px">
+        <div class="brow" style="grid-template-columns:240px 1fr 66px"><div class="lab" style="font-size:19px">gemma-4-12B</div><div class="track" style="height:24px"><div class="fill old" data-v="77.82"></div></div><div class="val" style="font-size:20px">77.8</div></div>
+        <div class="brow" style="grid-template-columns:240px 1fr 66px"><div class="lab" style="font-size:19px">Qwen3-14B</div><div class="track" style="height:24px"><div class="fill old" data-v="76.30"></div></div><div class="val" style="font-size:20px">76.3</div></div>
+        <div class="brow" style="grid-template-columns:240px 1fr 66px"><div class="lab" style="font-size:19px">Qwen3-30B-A3B</div><div class="track" style="height:24px"><div class="fill old" data-v="76.24"></div></div><div class="val" style="font-size:20px">76.2</div></div>
+        <div class="brow" style="grid-template-columns:240px 1fr 66px"><div class="lab" style="font-size:19px">Kolibri-1, 78B (EU)</div><div class="track" style="height:24px"><div class="fill mid" data-v="74.66"></div></div><div class="val" style="font-size:20px">74.7</div></div>
+        <div class="brow" style="grid-template-columns:240px 1fr 66px"><div class="lab" style="font-size:19px">Qwen3-8B</div><div class="track" style="height:24px"><div class="fill old" data-v="74.24"></div></div><div class="val" style="font-size:20px">74.2</div></div>
+        <div class="brow me" style="grid-template-columns:240px 1fr 66px"><div class="lab" style="font-size:19px">Villanova2-15B-A3B</div><div class="track" style="height:24px"><div class="fill" data-v="73.82"></div></div><div class="val" style="font-size:20px">73.8</div></div>
+        <div class="brow" style="grid-template-columns:240px 1fr 66px"><div class="lab" style="font-size:19px">Apertus-v1.5-70B</div><div class="track" style="height:24px"><div class="fill old" data-v="73.39"></div></div><div class="val" style="font-size:20px">73.4</div></div>
+        <div class="brow" style="grid-template-columns:240px 1fr 66px"><div class="lab" style="font-size:19px">granite-4.1-8B</div><div class="track" style="height:24px"><div class="fill old" data-v="70.96"></div></div><div class="val" style="font-size:20px">71.0</div></div>
+        <div class="brow" style="grid-template-columns:240px 1fr 66px"><div class="lab" style="font-size:19px">EuroLLM-22B (EU)</div><div class="track" style="height:24px"><div class="fill mid" data-v="64.10"></div></div><div class="val" style="font-size:20px">64.1</div></div>
+        <div class="brow" style="grid-template-columns:240px 1fr 66px"><div class="lab" style="font-size:19px">ALIA-40B (EU)</div><div class="track" style="height:24px"><div class="fill mid" data-v="61.76"></div></div><div class="val" style="font-size:20px">61.8</div></div>
+      </div>
+      <p class="small" style="margin-top:14px">Light blue: other European models. Only Kolibri-1, five times larger, is ahead.</p>
+    </div>
+  </div>
+  <aside class="notes">(1 min 30) How do the finished models compare? Same 85 tests, same rules, all run by us. The small model is level with Llama-3.2-3B, ahead of Qwen3.5-2B, and far ahead of every European model of its size. The large model is ahead of Apertus-70B; among European models only Kolibri-1 is higher, and it is five times bigger. The best global models of this size, from Google and Alibaba, are still a few points ahead.</aside>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <p class="kicker">Strengths and gaps</p>
+  <h2>Where Villanova2 shines, and where it still trails</h2>
+  <div class="grid2" style="margin-top:36px;align-items:start">
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <div class="card" style="padding:22px 30px;border-left:6px solid var(--green)"><h3 style="font-size:26px">Translation</h3><p style="font-size:21px">Best translation scores of every model in both comparisons.</p></div>
+      <div class="card" style="padding:22px 30px;border-left:6px solid var(--green)"><h3 style="font-size:26px">Beyond English</h3><p style="font-size:21px">Both models score about 7 points higher outside English than in English. The large one has the best non-English average of all European models.</p></div>
+      <div class="card" style="padding:22px 30px;border-left:6px solid var(--green)"><h3 style="font-size:26px">Safety</h3><p style="font-size:21px">Refuses harmful requests in all five languages: 99.4% and 99.1%.</p></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <div class="card" style="padding:22px 30px;border-left:6px solid var(--amber)"><h3 style="font-size:26px">Math and code</h3><p style="font-size:21px">Still behind Qwen3 and gemma-4 of similar size, although practice closed much of the math gap.</p></div>
+      <div class="card" style="padding:22px 30px;border-left:6px solid var(--amber)"><h3 style="font-size:26px">Too cautious with tools</h3><p style="font-size:21px">When tools are available but not needed, it sometimes says no tool fits instead of just answering.</p></div>
+      <div class="card" style="padding:22px 30px;border-left:6px solid var(--amber)"><h3 style="font-size:26px">Identity while thinking</h3><p style="font-size:21px">A few reasoning examples mention other assistants. The next data version filters them.</p></div>
+    </div>
+  </div>
+  <aside class="notes">(1 min) Being honest about the results. The models are strongest in translation, where they top both comparisons, in languages other than English, and in safety. They are weaker in math and code compared to the best models from Alibaba and Google. And we found two behaviors to fix: they can be too cautious when tools are available, and when thinking they occasionally mention other assistants, because a few training examples did. Both fixes are in the next data version.</aside>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <p class="kicker">Step 4 · vision</p>
+  <h2>Villanova2-VL: reading documents in five languages</h2>
+  <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:50px;margin-top:28px;align-items:start">
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <div class="card" style="padding:22px 28px"><h3 style="font-size:25px">What it does</h3><p style="font-size:21px">Transcribes pages, answers questions on tables and charts, extracts names and fields, summarizes and translates documents.</p></div>
+      <div class="card" style="padding:22px 28px"><h3 style="font-size:25px">How</h3><p style="font-size:21px">An existing open image reader is attached to our language model, then trained in four stages: align, read whole pages, follow instructions, high resolution.</p></div>
+      <div class="card" style="padding:22px 28px"><h3 style="font-size:25px">Cheap</h3><p style="font-size:21px">~1,790 and ~2,670 GPU-hours: 9% and 3% of the pre-training budget.</p></div>
+    </div>
+    <div>
+      <p style="font-size:22px;font-weight:800;margin:0 0 14px">Document understanding (MDU) · large size class</p>
+      <div class="bars" data-max="80" style="gap:10px">
+        <div class="brow me" style="grid-template-columns:270px 1fr 66px"><div class="lab" style="font-size:20px">Villanova2-15B-A3B-VL</div><div class="track" style="height:26px"><div class="fill" data-v="67.0"></div></div><div class="val" style="font-size:21px">67.0</div></div>
+        <div class="brow" style="grid-template-columns:270px 1fr 66px"><div class="lab" style="font-size:20px">Qwen3-VL-8B</div><div class="track" style="height:26px"><div class="fill old" data-v="62.8"></div></div><div class="val" style="font-size:21px">62.8</div></div>
+        <div class="brow" style="grid-template-columns:270px 1fr 66px"><div class="lab" style="font-size:20px">Ministral-3-14B</div><div class="track" style="height:26px"><div class="fill old" data-v="60.5"></div></div><div class="val" style="font-size:21px">60.5</div></div>
+        <div class="brow" style="grid-template-columns:270px 1fr 66px"><div class="lab" style="font-size:20px">Qwen3-VL-30B-A3B</div><div class="track" style="height:26px"><div class="fill old" data-v="60.1"></div></div><div class="val" style="font-size:21px">60.1</div></div>
+        <div class="brow" style="grid-template-columns:270px 1fr 66px"><div class="lab" style="font-size:20px">gemma-4-26B-A4B</div><div class="track" style="height:26px"><div class="fill old" data-v="56.0"></div></div><div class="val" style="font-size:21px">56.0</div></div>
+        <div class="brow" style="grid-template-columns:270px 1fr 66px"><div class="lab" style="font-size:20px">Pixtral-12B</div><div class="track" style="height:26px"><div class="fill old" data-v="51.3"></div></div><div class="val" style="font-size:21px">51.3</div></div>
+        <div class="brow" style="grid-template-columns:270px 1fr 66px"><div class="lab" style="font-size:20px">Apertus-1.5-8B</div><div class="track" style="height:26px"><div class="fill old" data-v="34.7"></div></div><div class="val" style="font-size:21px">34.7</div></div>
+      </div>
+      <p class="small" style="margin-top:14px">MDU: our benchmark of 22,372 tasks on real PDFs in five languages. First of 14 models; the 2B-VL is also first in its class (58.5 vs 54.7).</p>
+    </div>
+  </div>
+  <aside class="notes">(1 min 30) Step four: vision. We attached an existing open image reader to our language models and trained them in four short stages, at a small fraction of the pre-training cost. Their main job is documents: transcribing pages, answering questions on tables and charts, extracting names and fields, summarizing and translating. On our document benchmark, built from real PDFs in five languages, the large vision model is first of 14 models, ahead of models twice its size, and the small one is first in its class. The lead is largest when the answer must be written in the language of the document.</aside>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <p class="kicker">Experiments behind the recipe</p>
+  <h2>Choices we tested before we made them</h2>
+  <div class="grid2" style="margin-top:34px;gap:24px 30px">
+    <div class="card"><span class="tag">Data</span><h3 style="margin-top:14px">The best material counts most</h3><p>The short "best material" stage gave the steepest gain per token of the whole pre-training.</p></div>
+    <div class="card"><span class="tag">Stability</span><h3 style="margin-top:14px">Keep the specialists balanced</h3><p>Without a small stabilizing term, an early training of the large model collapsed. With it, no run was unstable.</p></div>
+    <div class="card"><span class="tag">Design</span><h3 style="margin-top:14px">One hybrid model is enough</h3><p>One model with both modes scored within about 1 point of two separate steps, so we kept the simpler one.</p></div>
+    <div class="card"><span class="tag">Vision</span><h3 style="margin-top:14px">Resolution matters for documents</h3><p>Dense pages need more image detail; a short final stage at high resolution adds the rest of the gain.</p></div>
+  </div>
+  <aside class="notes">(1 min 15) Behind every step there were experiments. Four examples. In pre-training, the short stage on the best material gave the steepest improvement per token. For the large model, a small stabilizing term keeps the team of specialists balanced; without it, an early run collapsed. In post-training, one model with two modes did as well as two separate training steps, so we kept the simpler one. And for vision, dense document pages need more image detail, which we added with a short final stage.</aside>
+</section>
+
+<!-- 19 -->
+<section class="slide">
+  <p class="kicker">How we measure</p>
+  <h2>A fair exam for every model</h2>
+  <div style="display:grid;grid-template-columns:520px 1fr;gap:56px;margin-top:30px;align-items:start">
+    <div style="display:flex;flex-direction:column;gap:26px">
+      <div class="card" style="padding:26px 30px"><div class="num" style="font-size:56px">85 tests</div><p style="margin-top:8px">44 in English, 41 in Italian, German, Spanish and French</p></div>
+      <div class="card" style="padding:26px 30px"><div class="num" style="font-size:56px">117 models</div><p style="margin-top:8px">ours and others, all run by us with the same pipeline</p></div>
+      <div class="card" style="padding:26px 30px"><p><b>Same rules for all:</b> each model's own chat format, a skipped test counts as zero, and the exam is frozen so every number can be checked again.</p></div>
+    </div>
+    <div>
+      <div class="shot"><img src="assets/dash_01_leaderboard.jpg" alt="Dashboard leaderboard ranking all models by category"></div>
+      <p class="cap">The leaderboard <span>ranks every model by language and skill.</span></p>
+    </div>
+  </div>
+  <aside class="notes">(45 s) All these numbers come from one exam that we built: 85 tests in five languages, from reasoning and math to tools, translation and safety. Every model, ours and the competitors', goes through the same pipeline with the same rules. A skipped test counts as zero, so no model looks better by avoiding hard questions, and the exam is frozen so anyone can reproduce the numbers.</aside>
+</section>
+
+<!-- 20 -->
+<section class="slide">
+  <p class="kicker">Released</p>
+  <h2>Open for everyone on Hugging Face</h2>
+  <div class="grid2" style="margin-top:40px;gap:24px 30px">
+    <div class="model" style="padding:30px 36px"><div class="name" style="font-size:30px">Villanova2-2B</div><div class="repo">VillanovaAI/Villanova2-2B</div></div>
+    <div class="model" style="padding:30px 36px"><div class="name" style="font-size:30px">Villanova2-15B-A3B</div><div class="repo">VillanovaAI/Villanova2-15B-A3B</div></div>
+    <div class="model" style="padding:30px 36px"><div class="name" style="font-size:30px">Villanova2-2B-VL</div><div class="repo">VillanovaAI/Villanova2-2B-VL</div></div>
+    <div class="model" style="padding:30px 36px"><div class="name" style="font-size:30px">Villanova2-15B-A3B-VL</div><div class="repo">VillanovaAI/Villanova2-15B-A3B-VL</div></div>
+  </div>
+  <div class="card" style="margin-top:30px;display:grid;grid-template-columns:1fr 1fr;gap:50px;padding:26px 40px">
+    <p><b>Apache 2.0:</b> anyone can use them, including in commercial products. The base models are released too.</p>
+    <p><b>Open data:</b> every training source is documented, and no text from closed commercial models was used.</p>
+  </div>
+  <aside class="notes">(30 s) All four models, and the base models, are on Hugging Face under the Apache 2.0 license, so anyone can use them, also commercially. And every training source is documented.</aside>
+</section>
+
+<!-- 21 -->
+<section class="slide">
+  <p class="kicker">What we learned</p>
+  <h2>Three lessons from building Villanova2</h2>
+  <div style="margin-top:50px">
+    <div class="lesson"><div class="n">1</div><div><h3>Build for your languages</h3><p>A tokenizer and data made for Italian, German, Spanish and French: Italian ends up within about a point of English.</p></div></div>
+    <div class="lesson"><div class="n">2</div><div><h3>Quality beats quantity</h3><p>The best material, problems that are just hard enough, and only open, traceable data. A 3.9B-active model matches 70B ones.</p></div></div>
+    <div class="lesson"><div class="n">3</div><div><h3>Measure everything, the same way</h3><p>One fair exam after every step turned debates into numbers, and showed us our gaps.</p></div></div>
+  </div>
+  <aside class="notes">(45 s) Three lessons. First, build for your languages: our own tokenizer and data brought Italian within a point of English. Second, quality beats quantity, at every step, which is how a model using 3.9 billion parameters per word can match models of 70 billion. Third, measure everything the same way: a fair exam turns opinions into numbers and shows you where you are still behind.</aside>
+</section>
+
+<!-- 22 -->
+<section class="slide">
+  <p class="kicker">What's next</p>
+  <h2>Next steps</h2>
+  <div class="grid3" style="margin-top:50px">
+    <div class="card"><span class="tag">Fixes</span><h3 style="margin-top:18px">Next data version</h3><p>Better balance with tools, identity filtered also in the reasoning, and thinking mode trained in all three lessons.</p></div>
+    <div class="card"><span class="tag">Domains</span><h3 style="margin-top:18px">Domain experts</h3><p>Public administration first, then law, agriculture and tourism, each with its own tests.</p></div>
+    <div class="card"><span class="tag">Quality</span><h3 style="margin-top:18px">Close the gap</h3><p>Reach the best global models of the same size in math and code, while staying open and European.</p></div>
+  </div>
+  <aside class="notes">(30 s) Next: a new data version that fixes the issues I showed, domain experts starting with public administration, and closing the gap in math and code with the best global models.</aside>
+</section>
+
+<!-- 23 -->
+<section class="slide dark">
+  <div class="orb"></div><div class="orb o2"></div><div class="orb o3"></div>
+  <div class="title-wrap" style="top:250px">
+    <p class="kicker">Thank you</p>
+    <h1 style="font-size:110px">Questions?</h1>
+    <p class="lead" style="margin-top:40px">The Villanova2 family<br>huggingface.co/VillanovaAI</p>
+  </div>
+  <div class="byline"><b>Kamyar Zeinalipour</b> · University of Siena · December 2026</div>
+  <aside class="notes">Thank you. I am happy to take questions.</aside>
+</section>
+
+</div>
+
+<div id="progress"></div>
+<div id="count"></div>
+<div id="help">← → to move · F fullscreen · N speaker notes</div>
+<div id="notes"><div class="h">Speaker notes</div><div id="notesText"></div></div>
+
+<script>
+(function(){
+  var stage=document.getElementById('stage');
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var notes=document.getElementById('notes'), notesText=document.getElementById('notesText');
+  var cur=0;
+
+  // bar widths / column heights from data-v and the container's data-max
+  [].forEach.call(document.querySelectorAll('[data-v]'),function(el){
+    var box=el.closest('[data-max]'); var max=box?parseFloat(box.getAttribute('data-max')):100;
+    var p=Math.max(0.6,Math.min(100,parseFloat(el.getAttribute('data-v'))/max*100))+'%';
+    if(el.classList.contains('colbar')) el.style.setProperty('--h',p); else el.style.setProperty('--w',p);
+  });
+
+  function fit(){
+    var s=Math.min(window.innerWidth/1600,window.innerHeight/900);
+    stage.style.transform='translate(-50%,-50%) scale('+s+')';
+  }
+  function show(n){
+    n=Math.max(0,Math.min(slides.length-1,n));
+    slides[cur].classList.remove('active'); cur=n; slides[cur].classList.add('active');
+    document.getElementById('progress').style.width=((cur+1)/slides.length*100)+'%';
+    document.getElementById('count').textContent=(cur+1)+' / '+slides.length;
+    var a=slides[cur].querySelector('aside.notes'); notesText.textContent=a?a.textContent:'';
+    if(history.replaceState) history.replaceState(null,'','#'+(cur+1));
+  }
+  document.addEventListener('keydown',function(e){
+    var k=e.key;
+    if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'){e.preventDefault();show(cur+1);}
+    else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'){e.preventDefault();show(cur-1);}
+    else if(k==='Home') show(0); else if(k==='End') show(slides.length-1);
+    else if(k==='n'||k==='N') notes.classList.toggle('on');
+    else if(k==='f'||k==='F'){ if(!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+  });
+  document.addEventListener('click',function(e){
+    if(e.target.closest('#notes')) return;
+    if(e.clientX>window.innerWidth/3) show(cur+1); else show(cur-1);
+  });
+  var tx=null;
+  document.addEventListener('touchstart',function(e){tx=e.touches[0].clientX;},{passive:true});
+  document.addEventListener('touchend',function(e){ if(tx===null)return; var d=e.changedTouches[0].clientX-tx; if(Math.abs(d)>40) show(cur+(d<0?1:-1)); tx=null;});
+  window.addEventListener('resize',fit);
+  setTimeout(function(){document.getElementById('help').style.opacity=0;},6000);
+  fit();
+  var h=parseInt((location.hash||'#1').slice(1),10); slides[0].classList.add('active'); show(isNaN(h)?0:h-1);
+})();
+</script>
+</body>
+</html>
