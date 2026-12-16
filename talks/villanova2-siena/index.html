@@ -162,6 +162,13 @@ ul.ing li b{display:block;font-size:24px;color:var(--ink);margin-bottom:4px}
 .pstep .who{margin-top:auto;padding-top:18px;font-size:17px;color:var(--muted)}
 .pstep.me{border:2px solid var(--blue);background:#eef2fd}
 .pstep.me .who{color:var(--blue);font-weight:700}
+.pipe2{display:grid;grid-template-columns:1fr 1fr 1.55fr;gap:30px;margin-top:34px;align-items:center}
+.pipe2 .pstep{padding:24px 26px}
+.pipe2 .pstep h3{font-size:28px}
+.pipe2 .pstep .an{margin-bottom:8px}
+.branch{display:flex;flex-direction:column;gap:18px;position:relative;padding-left:26px;border-left:4px solid var(--blue)}
+.branch .pstep{border:2px solid var(--blue);background:#eef2fd}
+.out{margin-top:10px;font-size:18px;font-weight:700;color:var(--blue)}
 .pipe-arrow{position:absolute;right:-19px;top:50%;width:16px;height:16px;border-top:3px solid var(--blue);border-right:3px solid var(--blue);transform:translateY(-50%) rotate(45deg);z-index:2}
 /* token chips */
 .chips{display:flex;flex-wrap:wrap;gap:10px}
@@ -277,16 +284,18 @@ ul.ing li b{display:block;font-size:24px;color:var(--ink);margin-bottom:4px}
 <section class="slide">
   <p class="kicker">The big picture</p>
   <h2>How Villanova2 was built</h2>
-  <div class="pipe">
+  <div class="pipe2">
     <div class="pstep"><div class="sn">Step 1</div><h3>Tokenizer</h3><div class="an">Learn the alphabet</div><p>Decide how text is cut into pieces, designed for our five languages.</p><i class="pipe-arrow"></i></div>
-    <div class="pstep"><div class="sn">Step 2</div><h3>Pre-training</h3><div class="an">Read the library</div><p>4.7 trillion tokens in three stages: broad, best material, long texts.</p><i class="pipe-arrow"></i></div>
-    <div class="pstep"><div class="sn">Step 3</div><h3>Post-training</h3><div class="an">Become an assistant</div><p>Learn from examples (SFT), from comparisons (DPO) and from practice (GRPO).</p><i class="pipe-arrow"></i></div>
-    <div class="pstep"><div class="sn">Step 4</div><h3>Vision</h3><div class="an">Learn to see</div><p>Attach an image reader so the model can read documents.</p></div>
+    <div class="pstep"><div class="sn">Step 2</div><h3>Pre-training</h3><div class="an">Read the library</div><p>4.7 trillion tokens in three stages. The result is the <b>base model</b>.</p><i class="pipe-arrow"></i></div>
+    <div class="branch">
+      <div class="pstep"><div class="sn">Step 3a · from the base</div><h3>Post-training</h3><div class="an">Become an assistant</div><p>Examples (SFT), comparisons (DPO), practice (GRPO).</p><div class="out">→ Villanova2-2B · Villanova2-15B-A3B</div></div>
+      <div class="pstep"><div class="sn">Step 3b · from the base</div><h3>Vision training</h3><div class="an">Learn to see</div><p>Attach an image reader and train on documents and images.</p><div class="out">→ Villanova2-2B-VL · Villanova2-15B-A3B-VL</div></div>
+    </div>
   </div>
   <div class="card" style="margin-top:30px;padding:24px 36px;display:flex;align-items:center;gap:24px;border:2px solid var(--blue)">
     <span class="tag">After every step</span><p style="margin:0;font-size:24px"><b>The exam:</b> the same tests for our models and for the competitors, so every choice is backed by numbers.</p>
   </div>
-  <aside class="notes">(45 s) Here is the whole journey, which is also the plan of this talk. First a tokenizer, which decides how text is cut into pieces. Then pre-training, where the model reads trillions of words. Then post-training, in three parts, where it becomes an assistant. And finally vision, where it learns to read documents. After every step, the same exam.</aside>
+  <aside class="notes">(45 s) Here is the whole journey, which is also the plan of this talk. First a tokenizer, which decides how text is cut into pieces. Then pre-training, where the model reads trillions of words: the result is the base model. From the base model the road splits in two. One branch is post-training, in three parts, which gives the two assistants. The other branch is vision training, which gives the two models that read documents and images. After every step, the same exam.</aside>
 </section>
 
 <!-- 6 -->
@@ -357,7 +366,7 @@ ul.ing li b{display:block;font-size:24px;color:var(--ink);margin-bottom:4px}
 
 <!-- 9 -->
 <section class="slide">
-  <p class="kicker">Step 3 · why post-training</p>
+  <p class="kicker">Step 3a · why post-training</p>
   <h2>A model that has read a library is not yet an assistant</h2>
   <div class="row" style="margin-top:40px;align-items:center">
     <div class="col">
@@ -384,7 +393,7 @@ ul.ing li b{display:block;font-size:24px;color:var(--ink);margin-bottom:4px}
 
 <!-- 10 -->
 <section class="slide">
-  <p class="kicker">Step 3 · post-training</p>
+  <p class="kicker">Step 3a · post-training</p>
   <h2>From reader to assistant, in three lessons</h2>
   <div class="grid3" style="margin-top:44px">
     <div class="card step"><div class="n">SFT</div><h3>Learn from examples</h3><p>3.68 million example conversations (10.9 billion tokens) teach the chat format, tool use, the five languages and step-by-step thinking.</p></div>
@@ -399,7 +408,7 @@ ul.ing li b{display:block;font-size:24px;color:var(--ink);margin-bottom:4px}
 
 <!-- 11 -->
 <section class="slide">
-  <p class="kicker">Step 3 · learning from examples (SFT)</p>
+  <p class="kicker">Step 3a · learning from examples (SFT)</p>
   <h2>What one training example looks like</h2>
   <div style="display:grid;grid-template-columns:1.05fr 1fr;gap:46px;margin-top:30px;align-items:start">
     <div>
@@ -450,7 +459,7 @@ ul.ing li b{display:block;font-size:24px;color:var(--ink);margin-bottom:4px}
 
 <!-- 13 -->
 <section class="slide">
-  <p class="kicker">Step 3 · comparisons and practice</p>
+  <p class="kicker">Step 3a · comparisons and practice</p>
   <h2>Learning which answer is better, and from practice</h2>
   <div class="grid2" style="margin-top:34px;align-items:start">
     <div class="card">
@@ -475,7 +484,7 @@ ul.ing li b{display:block;font-size:24px;color:var(--ink);margin-bottom:4px}
 
 <!-- 14 -->
 <section class="slide">
-  <p class="kicker">Step 3 · result</p>
+  <p class="kicker">Step 3a · result</p>
   <h2>Each lesson adds something</h2>
   <div class="legend"><span><i style="background:var(--old)"></i>After SFT</span><span><i style="background:#7f9be6"></i>After DPO</span><span><i style="background:var(--blue)"></i>After GRPO (released)</span></div>
   <div class="pair wide" data-max="100" style="gap:20px">
@@ -550,12 +559,12 @@ ul.ing li b{display:block;font-size:24px;color:var(--ink);margin-bottom:4px}
 
 <!-- 17 -->
 <section class="slide">
-  <p class="kicker">Step 4 · vision</p>
+  <p class="kicker">Step 3b · vision, from the base model</p>
   <h2>Villanova2-VL: reading documents in five languages</h2>
   <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:50px;margin-top:28px;align-items:start">
     <div style="display:flex;flex-direction:column;gap:18px">
       <div class="card" style="padding:22px 28px"><h3 style="font-size:25px">What it does</h3><p style="font-size:21px">Transcribes pages, answers questions on tables and charts, extracts names and fields, summarizes and translates documents.</p></div>
-      <div class="card" style="padding:22px 28px"><h3 style="font-size:25px">How</h3><p style="font-size:21px">An existing open image reader is attached to our language model, then trained in four stages: align, read whole pages, follow instructions, high resolution.</p></div>
+      <div class="card" style="padding:22px 28px"><h3 style="font-size:25px">How</h3><p style="font-size:21px">An existing open image reader is attached to our <b>base model</b>, not to the assistant. Then four stages: align, read whole pages, follow instructions, high resolution.</p></div>
       <div class="card" style="padding:22px 28px"><h3 style="font-size:25px">Cheap</h3><p style="font-size:21px">~1,790 and ~2,670 GPU-hours: 9% and 3% of the pre-training budget.</p></div>
     </div>
     <div>
@@ -572,7 +581,7 @@ ul.ing li b{display:block;font-size:24px;color:var(--ink);margin-bottom:4px}
       <p class="small" style="margin-top:14px">MDU: our benchmark of 22,372 tasks on real PDFs in five languages. First of 14 models; the 2B-VL is also first in its class (58.5 vs 54.7).</p>
     </div>
   </div>
-  <aside class="notes">(1 min 30) Step four: vision. We attached an existing open image reader to our language models and trained them in four short stages, at a small fraction of the pre-training cost. Their main job is documents: transcribing pages, answering questions on tables and charts, extracting names and fields, summarizing and translating. On our document benchmark, built from real PDFs in five languages, the large vision model is first of 14 models, ahead of models twice its size, and the small one is first in its class. The lead is largest when the answer must be written in the language of the document.</aside>
+  <aside class="notes">(1 min 30) The second branch: vision. It starts again from the base model, not from the assistant. We attached an existing open image reader to it and trained the result in four short stages, at a small fraction of the pre-training cost. Their main job is documents: transcribing pages, answering questions on tables and charts, extracting names and fields, summarizing and translating. On our document benchmark, built from real PDFs in five languages, the large vision model is first of 14 models, ahead of models twice its size, and the small one is first in its class. The lead is largest when the answer must be written in the language of the document.</aside>
 </section>
 
 <!-- 18 -->
