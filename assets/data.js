@@ -416,7 +416,7 @@ export const TEACHING = [
    BUILT a `news: { when, date, text }` field and it is added here automatically,
    on the updates page and in "Latest" on the home page. */
 export const UPDATES = [
-  { when: "2026-12-16", date: "December 2026", page: "about.html#talks", pageLabel: "Talks",
+  { when: "2026-12-16", date: "December 2026", page: "talks.html", pageLabel: "Talks",
     text: "Gave a DIISM seminar at the University of Siena on Villanova2: how we built, trained and tested open language models for Italian, English, German, Spanish and French.",
     href: "talks/villanova2-siena/", hrefLabel: "Slides" },
   { when: "2026-12", date: "December 2026", page: "teaching.html", pageLabel: "Teaching",
@@ -460,7 +460,7 @@ export const UPDATES = [
     text: "Publicity co-chair of AIML Systems 2025 in Bengaluru, where the adaptive emission forecasting paper was also on the programme." },
   { when: "2025-04", date: "April to June 2025", ref: "Elections go bananas",
     text: "Visiting researcher at the University of Gothenburg, on a multilingual study of plural nouns that have no singular, which became an EACL 2026 paper." },
-  { when: "2025-02-24", date: "February 2025", page: "about.html#talks", pageLabel: "Talks",
+  { when: "2025-02-24", date: "February 2025", page: "talks.html", pageLabel: "Talks",
     text: "Spoke at UNESCO Headquarters in Paris at LT4All 2025, the International Conference on Language Technologies for All, held under the theme of advancing humanism through language technologies.",
     href: "https://www.ilc.cnr.it/events/lt4all-2025/", hrefLabel: "Conference" },
   { when: "2025-02", date: "February to April 2025",
