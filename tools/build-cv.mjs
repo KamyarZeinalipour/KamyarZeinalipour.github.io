@@ -65,7 +65,7 @@ function resume() {
     d.what.startsWith("Ph.D.") ? `<p>Thesis: From Language to Learning, an LLM-driven framework for multilingual educational content. Grade eccellente.</p>` : "")).join("");
   const projects = `<ul class="cv-plain">${CV.projects.map((p) => `<li><a href="${esc(p.href)}">${esc(p.name)}</a>: ${esc(p.text)}</li>`).join("")}</ul>`;
   const skills = `<dl class="cv-skills">${CV.skills.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`;
-  const teach = TEACHING[0];
+  const teach = TEACHING.find((t) => t.resume) || TEACHING[0];
   const main = `
   <div class="wrap cv-page">
     <nav class="cv-bar" aria-label="CV versions">

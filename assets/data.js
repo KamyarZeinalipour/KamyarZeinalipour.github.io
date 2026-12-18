@@ -374,6 +374,17 @@ export const RELEASES = [
 /* Teaching and supervision. */
 export const TEACHING = [
   {
+    role: "Lab lecturer, Language Processing Technologies (MSc)",
+    where: "University of Siena",
+    when: "December 2026",
+    body: "Two hands-on labs on how large language models are made, from raw text to assistant: pretraining and supervised fine-tuning, then preference training (reward models, DPO) and reinforcement learning with verifiable rewards (GRPO), and what each stage means for the mistakes these models make. The slides run in any browser, phone included, with live demos, and short Python scripts redo each demo with a small real model.",
+    links: [
+      { href: "https://kamyarzeinalipour.github.io/lpt-llm-labs/", label: "Slides" },
+      { href: "https://github.com/KamyarZeinalipour/lpt-llm-labs", label: "Code on GitHub" },
+    ],
+  },
+  {
+    resume: true,
     role: "Lecturer, Large Language Models for Developers",
     where: "Zucchetti",
     when: "July 2026",
@@ -405,6 +416,12 @@ export const TEACHING = [
    BUILT a `news: { when, date, text }` field and it is added here automatically,
    on the updates page and in "Latest" on the home page. */
 export const UPDATES = [
+  { when: "2026-12-16", date: "December 2026", page: "about.html#talks", pageLabel: "Talks",
+    text: "Gave a DIISM seminar at the University of Siena on Villanova2: how we built, trained and tested open language models for Italian, English, German, Spanish and French.",
+    href: "talks/villanova2-siena/", hrefLabel: "Slides" },
+  { when: "2026-12", date: "December 2026", page: "teaching.html", pageLabel: "Teaching",
+    text: "Taught two labs on how large language models are made in the MSc course Language Processing Technologies at the University of Siena: pretraining and SFT, then preference training and RL with verifiable rewards, with live demos in the slides and sample code.",
+    href: "https://kamyarzeinalipour.github.io/lpt-llm-labs/", hrefLabel: "Slides and code" },
   { when: "2026-07", date: "July 2026", page: "teaching.html", pageLabel: "Teaching",
     text: "Taught Large Language Models for Developers at Zucchetti: twenty hours in English, from the transformer to production systems, with a lab for every lecture.",
     href: "https://github.com/KamyarZeinalipour/zucchetti-llm-course", hrefLabel: "The course" },
@@ -484,6 +501,8 @@ export const AWARDS = [
 ];
 
 export const TALKS = [
+  { when: "Dec 2026", what: "Villanova2: building open language models for Europe", where: "DIISM seminar, University of Siena",
+    href: "talks/villanova2-siena/", hrefLabel: "Slides" },
   { when: "Sep 2026", what: "Villanova-2B, poster with the Villanova.AI team", where: "CLiC-it 2026, Palermo" },
   { when: "Jun 2026", what: "From Graph to Text and Back", where: "ACL 2026, industry track",
     href: "https://underline.io/lecture/151178-from-graph-to-text-and-back-semantic-fidelity-in-automated-industrial-knowledge-graphs", hrefLabel: "Recording" },
